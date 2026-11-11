@@ -1,0 +1,13 @@
+# 文档入库服务 —— 运行依赖
+#
+# 说明：切分器与向量索引复用隔壁 llm-agent-lite 的代码（见 core.py），
+# 所以这里不再重复声明它们的依赖。本文件只列"服务层新增"的东西。
+
+fastapi>=0.110.0          # HTTP 服务层
+uvicorn>=0.27.0           # ASGI 服务器
+python-multipart>=0.0.9   # 让 FastAPI 能解析 multipart/form-data（文件上传必需）
+pymupdf>=1.24.0           # PDF 逐页取文本（比 pdfplumber 快，且不需要额外二进制）
+
+# 仅基准测试用（bench.py 生成 200 页样本 PDF）
+reportlab>=4.0.0
+requests>=2.31.0          # bench.py 通过真 HTTP 调服务，不自欺

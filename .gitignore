@@ -1,0 +1,14 @@
+# 运行时产物，不进仓库
+data/
+.tmp/
+__pycache__/
+*.pyc
+
+# 基准测试生成的样本 PDF（可以用 bench.py make-pdf 重新生成）
+assets/*.pdf
+bench_results.json
+
+# 本地环境
+.env
+.venv/
+venv/

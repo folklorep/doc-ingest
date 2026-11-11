@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文档入库服务</title>
+<style>
+  :root { --bg:#f6f7fb; --card:#fff; --ink:#1f2430; --sub:#6b7280; --line:#e5e7eb;
+          --brand:#2f4a76; --ok:#2f855a; --warn:#b7791f; --err:#c53030; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif; }
+  .wrap { max-width: 920px; margin: 32px auto; padding: 0 20px; }
+  h1 { font-size:19px; margin:0 0 4px; }
+  .sub { color:var(--sub); font-size:13px; margin-bottom:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px;
+          padding:16px; margin-bottom:16px; }
+  .drop { border:1.5px dashed #c7cddb; border-radius:10px; padding:22px; text-align:center;
+          color:var(--sub); cursor:pointer; transition:.15s; }
+  .drop.on, .drop:hover { border-color:var(--brand); background:#f2f5fb; color:var(--brand); }
+  .row { display:flex; gap:10px; align-items:center; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); }
+  th { color:var(--sub); font-weight:600; font-size:12px; }
+  .bar { height:6px; background:#eef0f5; border-radius:99px; overflow:hidden; min-width:90px; }
+  .bar > i { display:block; height:100%; width:0; background:var(--brand); transition:width .25s; }
+  .tag { font-size:12px; padding:1px 7px; border-radius:99px; border:1px solid var(--line); }
+  .t-ready { color:var(--ok); border-color:#c6e6d3; background:#f0faf4; }
+  .t-failed { color:var(--err); border-color:#f3c6c6; background:#fdf2f2; }
+  .t-pending,.t-parsing,.t-chunking,.t-indexing { color:var(--warn); border-color:#e8d9b5; background:#fdf9ee; }
+  button { border:1px solid var(--line); background:#fff; border-radius:7px; padding:5px 10px;
+           cursor:pointer; font-size:12px; color:var(--ink); }
+  button:hover { border-color:var(--brand); color:var(--brand); }
+  input[type=text] { flex:1; border:1px solid var(--line); border-radius:7px; padding:7px 10px; font-size:13px; }
+  .hint { color:var(--sub); font-size:12px; }
+  .hit { border-top:1px solid var(--line); padding:9px 0; }
+  .hit b { color:var(--brand); }
+  pre { background:#0f172a; color:#e2e8f0; padding:10px; border-radius:8px; overflow:auto;
+        font-size:12px; max-height:180px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>文档入库服务</h1>
+  <div class="sub">上传 → 解析 → 切分 → 索引，四阶段异步处理，进度实时推送</div>
+
+  <div class="card">
+    <div class="drop" id="drop">把 PDF / Markdown / TXT 拖到这里，或点击选择文件</div>
+    <input type="file" id="file" multiple hidden>
+    <div class="hint" style="margin-top:10px">
+      同一份内容重复上传会命中幂等（SHA-256 相同），不会重复建索引。
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <strong>文档</strong>
+      <span class="hint" id="docCount"></span>
+      <span style="flex:1"></span>
+      <button onclick="loadDocs()">刷新</button>
+    </div>
+    <table>
+      <thead><tr><th>文件</th><th>页</th><th>块</th><th>状态</th><th style="width:120px">进度</th><th>耗时</th><th></th></tr></thead>
+      <tbody id="docs"><tr><td colspan="7" class="hint">还没有文档</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <input type="text" id="q" placeholder="检索：例如 梯度下降 / 二义性">
+      <button onclick="doSearch()">搜索</button>
+    </div>
+    <div id="hits"></div>
+  </div>
+</div>
+
+<script>
+const fmt = ms => ms == null ? '-' : (ms < 1000 ? Math.round(ms) + 'ms' : (ms/1000).toFixed(1) + 's');
+const drops = document.getElementById('drop'), fileInput = document.getElementById('file');
+
+drops.onclick = () => fileInput.click();
+drops.ondragover = e => { e.preventDefault(); drops.classList.add('on'); };
+drops.ondragleave = () => drops.classList.remove('on');
+drops.ondrop = e => { e.preventDefault(); drops.classList.remove('on'); upload(e.dataTransfer.files); };
+fileInput.onchange = () => upload(fileInput.files);
+
+async function upload(files) {
+  for (const f of files) {
+    const fd = new FormData(); fd.append('file', f);
+    const r = await fetch('/documents', { method: 'POST', body: fd });
+    const j = await r.json();
+    if (!r.ok) { alert(j.detail || '上传失败'); continue; }
+    if (j.duplicate) console.log('命中幂等：', j.doc_id);
+    watch(j.job_id);
+    loadDocs();
+  }
+}
+
+const watching = new Set();
+function watch(jobId) {
+  if (!jobId || watching.has(jobId)) return;
+  watching.add(jobId);
+  const es = new EventSource('/jobs/' + jobId + '/events');
+  es.onmessage = () => loadDocs();
+  es.addEventListener('stage', () => loadDocs());
+  es.addEventListener('done', () => { es.close(); watching.delete(jobId); loadDocs(); });
+  es.onerror = () => { es.close(); watching.delete(jobId); };
+}
+
+async function loadDocs() {
+  const r = await fetch('/documents'); const j = await r.json();
+  const tb = document.getElementById('docs');
+  document.getElementById('docCount').textContent = j.count + ' 份';
+  if (!j.documents.length) { tb.innerHTML = '<tr><td colspan="7" class="hint">还没有文档</td></tr>'; return; }
+  tb.innerHTML = j.documents.map(d => {
+    const job = d.job || {};
+    const stage = job.stage || d.status;
+    const pct = Math.round((job.progress || 0) * 100);
+    const cost = [job.parse_ms, job.chunk_ms, job.index_ms].filter(x => x).map(fmt).join(' / ') || '-';
+    return `<tr>
+      <td title="${d.id}">${d.name}</td>
+      <td>${d.pages ?? '-'}</td>
+      <td>${d.chunk_count || '-'}</td>
+      <td><span class="tag t-${stage}">${stage}</span></td>
+      <td><div class="bar"><i style="width:${pct}%"></i></div></td>
+      <td class="hint">${cost}</td>
+      <td><button onclick="del('${d.id}')">删除</button></td>
+    </tr>`;
+  }).join('');
+  j.documents.forEach(d => { if (d.job && !['ready','failed','canceled'].includes(d.job.stage)) watch(d.job.id); });
+}
+
+async function del(id) {
+  if (!confirm('删除这份文档及其索引？')) return;
+  await fetch('/documents/' + id, { method: 'DELETE' });
+  loadDocs();
+}
+
+async function doSearch() {
+  const q = document.getElementById('q').value.trim();
+  if (!q) return;
+  const r = await fetch('/search?q=' + encodeURIComponent(q) + '&top_k=5');
+  const j = await r.json();
+  const box = document.getElementById('hits');
+  if (!j.hits || !j.hits.length) { box.innerHTML = '<div class="hint" style="padding-top:10px">没有命中</div>'; return; }
+  box.innerHTML = j.hits.map((h, i) => `
+    <div class="hit">
+      <b>${i + 1}. ${h.source}${h.page ? ' · 第 ' + h.page + ' 页' : ''}</b>
+      <span class="hint"> score ${h.score}</span>
+      <div>${h.text.replace(/</g, '&lt;')}</div>
+    </div>`).join('');
+}
+
+loadDocs();
+</script>
+</body>
+</html>
