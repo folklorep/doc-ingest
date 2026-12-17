@@ -21,9 +21,10 @@
 """
 from pathlib import Path
 import sys
+import os
 
 # 项目一所在目录（和本目录平级）
-CORE_DIR = Path(__file__).resolve().parent.parent / "llm-agent-lite"
+CORE_DIR = Path(os.environ.get("AGENT_CORE") or Path(__file__).resolve().parent.parent / "llm-agent-lite").resolve()
 
 if not CORE_DIR.is_dir():
     raise RuntimeError(

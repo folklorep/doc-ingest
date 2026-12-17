@@ -1,0 +1,198 @@
+{
+  "question": "Export an electronic receipt",
+  "cases": [
+    {
+      "current": null,
+      "submitted": false,
+      "step": "unpublished",
+      "status": "review",
+      "reason": "unpublished",
+      "revision": null,
+      "page": null,
+      "file": null,
+      "quote": null
+    },
+    {
+      "current": {
+        "file": "receipt-v1.pdf",
+        "page": 2,
+        "revision": 1,
+        "quote": "Open History and choose Export receipt."
+      },
+      "submitted": false,
+      "step": "draft_v1",
+      "status": "draft",
+      "reason": "current_excerpt",
+      "revision": 1,
+      "page": 2,
+      "file": "receipt-v1.pdf",
+      "quote": "Open History and choose Export receipt."
+    },
+    {
+      "current": {
+        "file": "receipt-v1.pdf",
+        "page": 2,
+        "revision": 1,
+        "quote": "Open History and choose Export receipt."
+      },
+      "submitted": true,
+      "step": "verify_v1",
+      "status": "verified",
+      "reason": "current_excerpt",
+      "revision": 1,
+      "page": 2,
+      "file": "receipt-v1.pdf",
+      "quote": "Open History and choose Export receipt."
+    },
+    {
+      "current": {
+        "file": "receipt-v1.pdf",
+        "page": 2,
+        "revision": 1,
+        "quote": "Open History and choose Export receipt."
+      },
+      "submitted": true,
+      "step": "altered_text",
+      "status": "review",
+      "reason": "citation_mismatch",
+      "revision": 1,
+      "page": 2,
+      "file": "receipt-v1.pdf",
+      "quote": "A different instruction."
+    },
+    {
+      "current": {
+        "file": "receipt-v1.pdf",
+        "page": 2,
+        "revision": 1,
+        "quote": "Open History and choose Export receipt."
+      },
+      "submitted": true,
+      "step": "altered_page",
+      "status": "review",
+      "reason": "citation_mismatch",
+      "revision": 1,
+      "page": 1,
+      "file": "receipt-v1.pdf",
+      "quote": "Open History and choose Export receipt."
+    },
+    {
+      "current": {
+        "file": "receipt-v2.pdf",
+        "page": 3,
+        "revision": 2,
+        "quote": "Open Documents and select Download receipt."
+      },
+      "submitted": true,
+      "step": "stale_v1",
+      "status": "review",
+      "reason": "stale_revision",
+      "revision": 1,
+      "page": 2,
+      "file": "receipt-v1.pdf",
+      "quote": "Open History and choose Export receipt."
+    },
+    {
+      "current": {
+        "file": "receipt-v2.pdf",
+        "page": 3,
+        "revision": 2,
+        "quote": "Open Documents and select Download receipt."
+      },
+      "submitted": false,
+      "step": "draft_v2",
+      "status": "draft",
+      "reason": "current_excerpt",
+      "revision": 2,
+      "page": 3,
+      "file": "receipt-v2.pdf",
+      "quote": "Open Documents and select Download receipt."
+    },
+    {
+      "current": {
+        "file": "receipt-v2.pdf",
+        "page": 3,
+        "revision": 2,
+        "quote": "Open Documents and select Download receipt."
+      },
+      "submitted": true,
+      "step": "verify_v2",
+      "status": "verified",
+      "reason": "current_excerpt",
+      "revision": 2,
+      "page": 3,
+      "file": "receipt-v2.pdf",
+      "quote": "Open Documents and select Download receipt."
+    },
+    {
+      "current": {
+        "file": "receipt-v1.pdf",
+        "page": 2,
+        "revision": 3,
+        "quote": "Open History and choose Export receipt."
+      },
+      "submitted": true,
+      "step": "rollback_v1",
+      "status": "review",
+      "reason": "stale_revision",
+      "revision": 1,
+      "page": 2,
+      "file": "receipt-v1.pdf",
+      "quote": "Open History and choose Export receipt."
+    },
+    {
+      "current": {
+        "file": "receipt-v1.pdf",
+        "page": 2,
+        "revision": 3,
+        "quote": "Open History and choose Export receipt."
+      },
+      "submitted": false,
+      "step": "draft_v3",
+      "status": "draft",
+      "reason": "current_excerpt",
+      "revision": 3,
+      "page": 2,
+      "file": "receipt-v1.pdf",
+      "quote": "Open History and choose Export receipt."
+    },
+    {
+      "current": {
+        "file": "receipt-v1.pdf",
+        "page": 2,
+        "revision": 3,
+        "quote": "Open History and choose Export receipt."
+      },
+      "submitted": true,
+      "step": "verify_v3",
+      "status": "verified",
+      "reason": "current_excerpt",
+      "revision": 3,
+      "page": 2,
+      "file": "receipt-v1.pdf",
+      "quote": "Open History and choose Export receipt."
+    },
+    {
+      "current": null,
+      "submitted": true,
+      "step": "withdrawn",
+      "status": "review",
+      "reason": "withdrawn",
+      "revision": 3,
+      "page": 2,
+      "file": "receipt-v1.pdf",
+      "quote": "Open History and choose Export receipt."
+    },
+    {
+      "current": null,
+      "submitted": false,
+      "step": "no_fallback",
+      "status": "review",
+      "reason": "withdrawn",
+      "revision": null,
+      "page": null,
+      "file": null,
+      "quote": null
+    }
+  ]
+}

@@ -70,6 +70,18 @@ CREATE TABLE IF NOT EXISTS chunks (
     PRIMARY KEY (doc_id, idx)
 );
 
+CREATE TABLE IF NOT EXISTS publications (
+    topic TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    doc_id TEXT NOT NULL REFERENCES documents(id),
+    idx INTEGER NOT NULL,
+    start_offset INTEGER NOT NULL,
+    end_offset INTEGER NOT NULL,
+    digest TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY(topic, revision)
+);
+
 CREATE INDEX IF NOT EXISTS idx_jobs_stage ON jobs(stage, next_attempt_at);
 CREATE INDEX IF NOT EXISTS idx_chunks_doc ON chunks(doc_id);
 """

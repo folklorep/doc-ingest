@@ -72,6 +72,7 @@ class IndexManager:
                 "page": h.get("page"),
                 "source": h.get("source", ""),
                 "doc_id": h.get("doc_id"),
+                "chunk_index": h["idx"],
                 "score": h.get("score", 0.0),
             }
             for h in hits

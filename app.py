@@ -25,6 +25,7 @@ from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
 from db import Database
+from publications import routes
 from events import EventBus
 from index import IndexManager
 from parser import SUPPORTED
@@ -78,6 +79,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="文档入库服务", lifespan=lifespan)
+app.include_router(routes(lambda: db))
 
 
 # ============================================================ 上传

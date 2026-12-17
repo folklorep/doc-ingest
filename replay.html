@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>手册换版实验 · 工单助手</title>
+<style>
+:root{--n:#102d37;--g:#006854;--t:#526870;--line:#d7e2e1;--p:#e0f5ec}
+*{box-sizing:border-box}body{margin:0;background:#f2f6f5;color:var(--n);font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif}
+header>div,main{width:min(1090px,92%);margin:auto}header{background:var(--n);color:white}
+header>div,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header>div{height:60px}header b{font-size:16px}header span{color:#9ce7cc;font-size:13px}header i{display:inline-block;width:22px;height:18px;background:linear-gradient(90deg,#80e1bd 0 25%,transparent 25% 37%,#80e1bd 37% 62%,transparent 62% 75%,#80e1bd 75%);clip-path:polygon(0 60%,36% 60%,36% 30%,74% 30%,74% 0,100% 0,100% 100%,0 100%);margin-right:10px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(23px,3.4vw,34px);letter-spacing:-.45px;margin:24px 0 4px}h2{font-size:21px}h3{font-size:16px}
+p,small,footer{color:var(--t)}button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:white;padding:6px 13px;border-radius:8px}
+button:hover{border-color:#168569}button:focus-visible{outline:3px solid #29a78c}button[aria-pressed=true]{color:var(--g);background:var(--p);border-color:#8ac7b6;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0 22px}
+.stats>div,.panel{border:1px solid var(--line);border-radius:14px;background:white}
+.stats>div{padding:14px 20px}.stats strong{font:600 28px/1.4 "Segoe UI";display:block}.stats p{font-size:14px}.stats>div:first-child{background:#143e48;color:white}.stats>div:first-child p{color:#b4e9db}
+nav{margin:10px 0 13px}nav div{display:flex;gap:5px;flex-wrap:wrap}nav button{font-size:13px}
+.panel{display:grid;grid-template-columns:275px minmax(0,1fr);overflow:hidden}
+aside{max-height:535px;overflow:auto;background:#fafcfb;padding:12px;border-right:1px solid var(--line)}aside button{width:100%;padding:11px 12px;display:flex;text-align:left;align-items:center;gap:10px;border:1px solid transparent;background:transparent;font-size:14px}
+aside span{font:13px Consolas,monospace;color:var(--t)}aside em{width:7px;height:7px;border-radius:50%;margin-left:auto;background:#639aa2}aside .review{background:#c47239}aside .verified{background:#17896c}
+article{padding:24px;min-width:0}article .row{margin-bottom:8px}code{color:var(--t);font:13px Consolas,monospace}
+.question{font:600 17px/1.6 "Segoe UI";margin:10px 0 20px}.sources{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.source{border:1px solid var(--line);padding:14px;border-radius:10px}.source small{display:block}.source b{display:block;margin:8px 0;font-size:14px}.source p{color:#29404c;font:15px/1.5 "Segoe UI";min-height:53px}
+.result{border-radius:10px;margin-top:15px;padding:16px;background:#ebf1f5}.result.review{background:#fff1e5;color:#8a390b}.result.verified{background:var(--p);color:var(--g)}.result p{margin-top:5px;color:inherit;font-size:14px}
+.result strong{font-size:18px}.bottom{display:flex;justify-content:space-between;gap:8px;margin-top:20px;align-items:center}.bottom button{font-size:14px}.bottom button:last-child{background:var(--n);color:white}footer{font-size:13px;padding:17px 0 32px}a{color:var(--g)}
+@media(max-width:780px){.panel{grid-template-columns:1fr}aside{max-height:150px;border-right:0;border-bottom:1px solid var(--line)}article{padding:16px}.stats{gap:6px}.stats>div{padding:10px}.stats p{font-size:12px}.stats strong{font-size:21px}.sources{gap:7px}.source{padding:10px}.source b{font-size:12px}.source p{font-size:13px}}
+@media(max-width:480px){.sources{grid-template-columns:1fr}.source p{min-height:0}.stats p{line-height:1.4}.bottom button{padding:6px 9px}header b{font-size:14px}header span{font-size:12px}}
+</style></head>
+<body>
+<header><div><b><i></i>Agent × Doc Ingest</b><span>本地 HTTP 实验回放</span></div></header>
+<main><h1>手册换版后，这份回复还能用吗？</h1>
+<p>同一条回单导出流程，旧手册指向 History，新手册改为 Documents。逐步查看草稿、引用来源和核验结果。</p>
+<section class="stats" id="stats"></section>
+<nav><h3>实验时间线</h3><div id="shortcuts"></div></nav>
+<section class="panel"><aside id="list" aria-label="实验步骤"></aside><article id="main" aria-live="polite"></article></section>
+<footer>使用两份虚构 PDF 和临时数据库。核验只检查当时发布的版本与摘录是否一致，不代表业务适用性。此页面为离线回放，未向客户发送任何内容。<br>
+<a href="https://github.com/folklorep/doc-ingest/blob/main/EVIDENCE.md">复现实验</a>　·　<a href="https://github.com/folklorep/llm-agent-lite/blob/main/grounded.py">查看核验代码</a></footer></main>
+<script type="application/json" id="data">{"question": "Export an electronic receipt", "cases": [{"current": null, "submitted": false, "step": "unpublished", "status": "review", "reason": "unpublished", "revision": null, "page": null, "file": null, "quote": null}, {"current": {"file": "receipt-v1.pdf", "page": 2, "revision": 1, "quote": "Open History and choose Export receipt."}, "submitted": false, "step": "draft_v1", "status": "draft", "reason": "current_excerpt", "revision": 1, "page": 2, "file": "receipt-v1.pdf", "quote": "Open History and choose Export receipt."}, {"current": {"file": "receipt-v1.pdf", "page": 2, "revision": 1, "quote": "Open History and choose Export receipt."}, "submitted": true, "step": "verify_v1", "status": "verified", "reason": "current_excerpt", "revision": 1, "page": 2, "file": "receipt-v1.pdf", "quote": "Open History and choose Export receipt."}, {"current": {"file": "receipt-v1.pdf", "page": 2, "revision": 1, "quote": "Open History and choose Export receipt."}, "submitted": true, "step": "altered_text", "status": "review", "reason": "citation_mismatch", "revision": 1, "page": 2, "file": "receipt-v1.pdf", "quote": "A different instruction."}, {"current": {"file": "receipt-v1.pdf", "page": 2, "revision": 1, "quote": "Open History and choose Export receipt."}, "submitted": true, "step": "altered_page", "status": "review", "reason": "citation_mismatch", "revision": 1, "page": 1, "file": "receipt-v1.pdf", "quote": "Open History and choose Export receipt."}, {"current": {"file": "receipt-v2.pdf", "page": 3, "revision": 2, "quote": "Open Documents and select Download receipt."}, "submitted": true, "step": "stale_v1", "status": "review", "reason": "stale_revision", "revision": 1, "page": 2, "file": "receipt-v1.pdf", "quote": "Open History and choose Export receipt."}, {"current": {"file": "receipt-v2.pdf", "page": 3, "revision": 2, "quote": "Open Documents and select Download receipt."}, "submitted": false, "step": "draft_v2", "status": "draft", "reason": "current_excerpt", "revision": 2, "page": 3, "file": "receipt-v2.pdf", "quote": "Open Documents and select Download receipt."}, {"current": {"file": "receipt-v2.pdf", "page": 3, "revision": 2, "quote": "Open Documents and select Download receipt."}, "submitted": true, "step": "verify_v2", "status": "verified", "reason": "current_excerpt", "revision": 2, "page": 3, "file": "receipt-v2.pdf", "quote": "Open Documents and select Download receipt."}, {"current": {"file": "receipt-v1.pdf", "page": 2, "revision": 3, "quote": "Open History and choose Export receipt."}, "submitted": true, "step": "rollback_v1", "status": "review", "reason": "stale_revision", "revision": 1, "page": 2, "file": "receipt-v1.pdf", "quote": "Open History and choose Export receipt."}, {"current": {"file": "receipt-v1.pdf", "page": 2, "revision": 3, "quote": "Open History and choose Export receipt."}, "submitted": false, "step": "draft_v3", "status": "draft", "reason": "current_excerpt", "revision": 3, "page": 2, "file": "receipt-v1.pdf", "quote": "Open History and choose Export receipt."}, {"current": {"file": "receipt-v1.pdf", "page": 2, "revision": 3, "quote": "Open History and choose Export receipt."}, "submitted": true, "step": "verify_v3", "status": "verified", "reason": "current_excerpt", "revision": 3, "page": 2, "file": "receipt-v1.pdf", "quote": "Open History and choose Export receipt."}, {"current": null, "submitted": true, "step": "withdrawn", "status": "review", "reason": "withdrawn", "revision": 3, "page": 2, "file": "receipt-v1.pdf", "quote": "Open History and choose Export receipt."}, {"current": null, "submitted": false, "step": "no_fallback", "status": "review", "reason": "withdrawn", "revision": null, "page": null, "file": null, "quote": null}]}</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),data=JSON.parse($("data").textContent),rows=data.cases;
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const labels={
+unpublished:["入库，尚未发布","两份 PDF 已完成全文索引。没有经选择并发布的依据，不能仅凭搜索排名给出步骤。"],
+draft_v1:["发布第一版","从第 2 页选取原文，记录第 1 次发布的版本号、文件摘要、页码和文本块编号。"],
+verify_v1:["核验第一版草稿","当前引文与草稿对应的版本、来源和内容一致。"],
+altered_text:["改写草稿内容","草稿被替换为 A different instruction.，与手册摘录不一致。"],
+altered_page:["改动引用页码","内容相同，但引用从第 2 页变成了第 1 页。来源必须和摘录一起核验。"],
+stale_v1:["换版后核验旧稿","当前已发布第 2 版。旧稿仍指向 History，直接发送将给出已经过期的操作路径。"],
+draft_v2:["按新手册重新起草","用第二份 PDF 第 3 页的原文重新起草，导出入口已变为 Documents。"],
+verify_v2:["核验第二版草稿","第二次发布的引文、页码和回复正文全部一致。"],
+rollback_v1:["回滚后复用旧稿","第一次与第三次发布的正文完全一样，但发布记录不同。重新启用旧内容仍会产生新版本，旧稿不能沿用。"],
+draft_v3:["按第三版重新起草","回滚产生第 3 版，草稿引用重新绑定已发布的原文。"],
+verify_v3:["核验第三版草稿","第 3 版的引用和正文匹配。"],
+withdrawn:["撤回当前来源","当前手册已删除，无法继续验证旧草稿的来源。"],
+no_fallback:["撤回后再次请求","第 2 版仍然可检索，但未被重新发布。系统不会自行恢复已经失效的旧规则。"]};
+const groups={draft:"生成草稿",verified:"引文核验通过",review:"转人工复核"};
+$("stats").innerHTML=[["跨服务检查",rows.length],["核验通过",rows.filter(x=>x.status==="verified").length],["转人工复核",rows.filter(x=>x.status==="review").length]].map(([name,n])=>'<div><strong>'+n+'</strong><p>'+name+'</p></div>').join("");
+const page=(r,name)=>'<div class="source"><small>'+name+'</small>'+(r&&r.revision?'<b>V'+r.revision+'　'+esc(r.file)+' · P'+r.page+'</b><p>'+esc(r.quote)+'</p>':'<b>暂无可用原文</b><p>—</p>')+'</div>';
+function go(i,scroll=false){
+ const r=rows[i],label=labels[r.step];
+ [...$("list").children].forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));
+ [...$("shortcuts").children].forEach(b=>b.setAttribute("aria-pressed",String(i===Number(b.dataset.id))));
+ $("main").innerHTML='<div class="row"><h2>'+label[0]+'</h2><code>OPS-05.en</code></div><p class="question">'+esc(data.question)+'</p><section class="sources">'+page(r,r.submitted?"待核验草稿":"本次草稿")+page(r.current,"当前发布的原文")+'</section><div class="result '+r.status+'"><div class="row"><strong>'+groups[r.status]+'</strong><code>'+esc(r.reason)+'</code></div><p>'+label[1]+'</p></div><div class="bottom"><button id="prev">← 上一步</button><small>'+(i+1)+' / '+rows.length+'</small><button id="next">'+(i===rows.length-1?"从头查看":"下一步 →")+'</button></div>';
+ $("prev").disabled=i===0;$("prev").onclick=()=>go(i-1,true);$("next").onclick=()=>go((i+1)%rows.length,true);
+ const b=$("list").children[i];
+ if(scroll)$("list").scrollTop=Math.max(0,b.offsetTop-$("list").firstChild.offsetTop-45);
+}
+rows.forEach((r,i)=>{
+ const b=document.createElement("button");
+ b.innerHTML="<span>"+String(i+1).padStart(2,"0")+"</span>"+labels[r.step][0]+'<em class="'+r.status+'"></em>';
+ b.onclick=()=>go(i);$("list").appendChild(b);
+});
+for(const [title,i] of [["改页码",4],["换版",5],["回滚",8],["撤回",11]]){
+ const b=document.createElement("button");b.textContent=title;b.dataset.id=i;b.onclick=()=>go(i,true);$("shortcuts").appendChild(b);
+}
+go(5,true);
+</script></body></html>

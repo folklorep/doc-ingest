@@ -246,17 +246,18 @@ class FileParser:
 
     # ------------------------------------------------------------ 切分
     def chunk(self, markdown: str, source: str) -> list:
-        chunks = _split_oversize(chunk_markdown(markdown, source=source))
-        prev_page = 1
-        for i, c in enumerate(chunks):
-            c["index"] = i
-            # 兜底：万一某块没有自己的页码（切分器合并小块的副作用），
-            # 就继承前一块的页码 —— "每块都有页码"是要能说出口的不变量
-            page = page_of(c.get("heading", ""), default=None)
-            if page is None:
-                page = prev_page
-            c["page"] = page
-            prev_page = page
+        # The shared Markdown chunker merges short sections backwards. Each
+        # synthetic page section must be an independent call, even for one line.
+        chunks = []
+        parts = re.split(r"(?m)(?=^## 第 [0-9]+ 页 · [0-9]+[ \t]*$)", markdown)
+        for part in parts:
+            if not part.strip():
+                continue
+            page = page_of(part.splitlines()[0], default=1)
+            for c in _split_oversize(chunk_markdown(part, source=source)):
+                c["index"] = len(chunks)
+                c["page"] = page
+                chunks.append(c)
         return chunks
 
 
