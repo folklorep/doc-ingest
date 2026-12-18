@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: folklorep/llm-agent-lite
-          ref: 7111c97e435b7f617cf57ed4854c463ced623c57
+          ref: 2f92084b95aa95c20cba0228a9a955ab6a27f767
           path: llm-agent-lite
           persist-credentials: false
       - uses: actions/setup-python@v5
@@ -29,6 +29,6 @@ jobs:
         working-directory: doc-ingest
         run: |
           python tests.py
-          python -m unittest test_publications
+          python -m unittest test_publications test_spaces
           python replay.py --write
           git diff --exit-code -- replay.json replay.html
