@@ -19,6 +19,7 @@
 """
 import sqlite3
 import threading
+import weakref
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -91,6 +92,10 @@ def _now_iso() -> str:
     return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
 
 
+class _Connection(sqlite3.Connection):
+    """Weak-referenceable connection so dead workers need not stay registered."""
+
+
 class Database:
     """一个极简的 DAO。方法名尽量用业务语言（claim / finish），不用 SQL 语言。"""
 
@@ -98,6 +103,8 @@ class Database:
         self.path = str(path)
         Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         self._local = threading.local()
+        self._registry = weakref.WeakSet()
+        self._registry_lock = threading.Lock()
         with self._conn() as conn:          # 建表只需要一次
             conn.executescript(SCHEMA)
 
@@ -105,13 +112,26 @@ class Database:
     def _conn(self) -> sqlite3.Connection:
         conn = getattr(self._local, "conn", None)
         if conn is None:
-            conn = sqlite3.connect(self.path, timeout=5.0, isolation_level=None)
+            # Queries stay thread-local. Only the final shutdown may close a
+            # different thread's idle handle after all requests and jobs drain.
+            conn = sqlite3.connect(self.path, timeout=5.0, isolation_level=None,
+                                   factory=_Connection, check_same_thread=False)
+            with self._registry_lock:
+                self._registry.add(conn)
             conn.row_factory = sqlite3.Row
             conn.execute("PRAGMA journal_mode=WAL")
             conn.execute("PRAGMA synchronous=NORMAL")
             conn.execute("PRAGMA busy_timeout=5000")
             self._local.conn = conn
         return conn
+
+    def close_all(self) -> None:
+        """Call only after shutting down request processing and all workers."""
+        with self._registry_lock:
+            for handle in list(self._registry):
+                handle.close()
+            self._registry.clear()
+            self._local = threading.local()
 
     def close(self) -> None:
         conn = getattr(self._local, "conn", None)

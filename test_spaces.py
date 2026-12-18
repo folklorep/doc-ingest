@@ -1,7 +1,8 @@
 """Live localhost integration with fictional data and disposable tokens."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
-import gc
+import sqlite3
+from db import Database
 import tempfile
 import unittest
 
@@ -15,6 +16,16 @@ PREVIEW = "/v1/grounded/preview"
 
 
 class Workspaces(unittest.TestCase):
+    def test_drained_workers_release_handles(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Database(tmp+"/handles.db")
+            with ThreadPoolExecutor(1) as pool:
+                handle = pool.submit(db._conn).result()
+            db.close_all()
+            with self.assertRaises(sqlite3.ProgrammingError):
+                handle.execute("SELECT 1")
+            db.close_all()
+
     def test_config(self):
         _, digest = generate()
         member = dict(space="a", role="viewer", sha256=digest)
@@ -34,7 +45,6 @@ class Workspaces(unittest.TestCase):
         va,vb = [keys[s,"viewer"] for s in ("alpha","beta")]
         analyst = keys["alpha","analyst"]
         with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
-            stack.callback(gc.collect)
             docs = stack.enter_context(serve(gateway(tmp, members)))
             def read(topic, auth):
                 return docs.get("/v1/policies/"+topic, headers={"Authorization":auth})

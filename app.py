@@ -77,7 +77,11 @@ def create_app(database_path=DB_PATH, uploads=UPLOADS, work_dir=WORK):
             yield
         finally:
             worker.stop()
-            db.close()
+            if any(thread.is_alive() for thread in worker._pool):
+                log.warning("Ingestion still running, leaving worker handles open")
+                db.close()
+            else:
+                db.close_all()
 
 
     app = FastAPI(title="文档入库服务", lifespan=lifespan)
