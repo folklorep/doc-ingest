@@ -18,7 +18,7 @@ import os
 import queue
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Optional
+from typing import Annotated, Optional
 from uuid import uuid4
 
 from fastapi import FastAPI, File, Header, HTTPException, UploadFile
@@ -90,7 +90,7 @@ def create_app(database_path=DB_PATH, uploads=UPLOADS, work_dir=WORK):
 
     # ============================================================ 上传
     @app.post("/documents", status_code=202)
-    async def upload(file: UploadFile = File(...)):
+    async def upload(file: Annotated[UploadFile, File()]):
         suffix = Path(file.filename or "").suffix.lower()
         if suffix not in SUPPORTED:
             raise HTTPException(415, f"不支持的格式：{suffix or '(无扩展名)'}；"
@@ -242,9 +242,10 @@ def create_app(database_path=DB_PATH, uploads=UPLOADS, work_dir=WORK):
                 if job and job["seq"] > last:
                     last = job["seq"]
                     yield sse(job)
-                    if job["stage"] in TERMINAL:
-                        yield "event: done\ndata: {}\n\n"
-                        return
+                # A reconnect may have received the last stage but missed done.
+                if job and job["stage"] in TERMINAL:
+                    yield "event: done\ndata: {}\n\n"
+                    return
 
                 while True:
                     try:
