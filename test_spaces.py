@@ -192,5 +192,80 @@ class AccessBoundaries(unittest.TestCase):
                 configured()
 
 
+class MetricIntegration(unittest.TestCase):
+    def test_metric_lifecycle(self):
+        members, keys = [], {}
+        for space in ("alpha", "beta"):
+            for role in ("publisher", "viewer"):
+                token, digest = generate()
+                members.append(dict(space=space, role=role, sha256=digest))
+                keys[space, role] = {"Authorization": "Bearer " + token}
+
+        topic = "MET-05.en"
+        path = "/v1/policies/" + topic
+        claim = dict(topic=topic, revision=1, month="2026-11",
+                     metric="p95_latency", value="125", unit="ms")
+        with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
+            docs = stack.enter_context(serve(gateway(tmp, members)))
+
+            def read(topic, auth):
+                return docs.get("/v1/policies/" + topic, headers={"Authorization": auth})
+
+            agent = stack.enter_context(serve(scoped.create_app(read)))
+
+            def publish(space, version, value):
+                publisher = keys[space, "publisher"]
+                quote = f"{topic} | 2026-11 | p95_latency | {value} ms"
+                docs.headers.update(publisher)
+                try:
+                    record = ingest(docs, version, quote)
+                finally:
+                    del docs.headers["Authorization"]
+                body = dict(record, expected_revision=version - 1)
+                self.assertEqual(docs.post(path, headers=keys[space, "viewer"], json=body).status_code, 403)
+                self.assertEqual(docs.post(path, headers=publisher, json=body).status_code, 201)
+                return dict(record, page=version + 1, revision=version, topic=topic)
+
+            outcomes = []
+
+            def check(space, reason, source=None, **updates):
+                headers = keys[space, "viewer"] if space else {}
+                res = agent.post("/v1/grounded/verify-metric", headers=headers, json=dict(claim, **updates))
+                self.assertEqual(res.status_code, 200)
+                data = res.json()
+                self.assertIsNone(data["draft"])
+                self.assertEqual(data["reason"], reason)
+                self.assertEqual(data["status"], "verified" if source else "review")
+                if source:
+                    for key, expected in source.items():
+                        self.assertEqual(data["source"][key], expected)
+                else:
+                    self.assertIsNone(data["source"])
+                outcomes.append(data["status"])
+
+            check("alpha", "unpublished")
+            a1 = publish("alpha", 1, "125")
+            b1 = publish("beta", 1, "210")
+            self.assertEqual(docs.get(PATH, headers=keys["alpha", "viewer"]).status_code, 404)
+            check(None, "evidence_unavailable")
+            check("alpha", "metric_match", a1)
+            check("alpha", "metric_missing", month="2026-12")
+            check("alpha", "metric_missing", metric="requests", unit="count")
+            check("alpha", "unit_mismatch", unit="s")
+            check("alpha", "value_mismatch", value="126")
+            check("beta", "value_mismatch")
+            check("beta", "metric_match", b1, value="210")
+            a2 = publish("alpha", 2, "150")
+            check("alpha", "stale_revision")
+            check("alpha", "value_mismatch", revision=2)
+            check("alpha", "metric_match", a2, revision=2, value="150")
+            docs.delete("/documents/" + a2["doc_id"], headers=keys["alpha", "publisher"]).raise_for_status()
+            check("alpha", "withdrawn", revision=2, value="150")
+            check("alpha", "withdrawn")
+            check("beta", "metric_match", b1, value="210")
+            self.assertEqual(outcomes.count("verified"), 4)
+            self.assertEqual(outcomes.count("review"), 11)
+
+
 if __name__ == "__main__":
     unittest.main()

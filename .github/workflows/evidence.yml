@@ -11,17 +11,17 @@ jobs:
       LANGSMITH_TRACING: "false"
       PYTHONUTF8: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           path: doc-ingest
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: folklorep/llm-agent-lite
-          ref: 2f92084b95aa95c20cba0228a9a955ab6a27f767
+          ref: 40dd65c3d3e1066967a9a3eba39066e384cb619d
           path: llm-agent-lite
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: python -m pip install -r doc-ingest/requirements.txt -r llm-agent-lite/requirements-desk.txt

@@ -6,7 +6,7 @@
 
 ## 复现
 
-将本仓库与 [llm-agent-lite](https://github.com/folklorep/llm-agent-lite/tree/7111c97e435b7f617cf57ed4854c463ced623c57) 放在同一父目录。可用环境变量 AGENT_CORE 指定 Agent 根目录。在 doc-ingest 根目录、Python 3.12 虚拟环境中执行以下命令。
+将本仓库与 [llm-agent-lite](https://github.com/folklorep/llm-agent-lite/tree/40dd65c3d3e1066967a9a3eba39066e384cb619d) 放在同一父目录。可用环境变量 AGENT_CORE 指定 Agent 根目录。在 doc-ingest 根目录、Python 3.12 虚拟环境中执行以下命令。
 
 ```bash
 python -m pip install -r requirements.txt -r ../llm-agent-lite/requirements-desk.txt
@@ -31,4 +31,23 @@ python replay.py
 
 ## 限制
 
-只限本机演示，无登录、审批权限和多租户隔离。发布者负责内容适用性。系统核对解析后的文本，不会逐字节重读原始 PDF 或判断语义真伪。删除文件会使对应引用失效，历史记录仅保存定位信息。核验结果只描述读取时刻，不承诺发送时仍有效。没有自动发送功能。
+上方 13 步只限本机演示，无登录、审批权限和多租户隔离。发布者负责内容适用性。系统核对解析后的文本，不会逐字节重读原始 PDF 或判断语义真伪。删除文件会使对应引用失效，历史记录仅保存定位信息。核验结果只描述读取时刻，不承诺发送时仍有效。没有自动发送功能。
+
+## 月度指标联调
+
+[工作区网关](SPACES.md) 使用独立的 MET 主题发布指标，OPS 手册保持原版。viewer 可读当前发布，不能写入。发布时只校验引文出处，字段含义在 [Agent 接口](https://github.com/folklorep/llm-agent-lite/blob/main/EVIDENCE.md#月度指标核验) 核验。以下实验单独运行，不改变上方的 13 步快照。
+
+```bash
+python -m unittest -v test_spaces.MetricIntegration
+```
+
+[测试代码](test_spaces.py) 在本机启动两个 HTTP 服务，生成临时令牌并实际上传三份模拟 PDF。两个工作区同名主题 MET-05.en 首版的 11 月延迟分别为 125 ms、210 ms。alpha 换到第 3 页的 150 ms 后撤回，beta 的结果应保持不变。
+
+| 情形 | 核验通过 | 转复核 |
+| --- | ---: | ---: |
+| 无发布、未鉴权 | 0 | 2 |
+| 两个首版原值、错误月份、指标、单位、数值、套用另一工作区的数值 | 2 | 5 |
+| 换版后提交旧版本、新版旧值、新版新值 | 1 | 2 |
+| 撤回后请求两个版本，再核验另一工作区 | 1 | 2 |
+
+单个测试包含 15 次断言式请求，逐次检查状态、原因和引用。4 次返回匹配来源，11 次仅返回复核原因。这是预设案例的预期分布，无法用来估计线上准确率。无需调用模型。

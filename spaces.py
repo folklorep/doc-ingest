@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from starlette.responses import JSONResponse
 from app import create_app
 
-POLICY = re.compile(r"/v1/policies/OPS-0[1-6]\.(?:en|zh)")
+POLICY = re.compile(r"/v1/policies/(?:OPS|MET)-0[1-6]\.(?:en|zh)")
 RAW = re.compile(r"/(?:documents(?:/d_[a-f0-9]+)?|search|jobs/j_[a-f0-9]+(?:/events)?)")
 
 
