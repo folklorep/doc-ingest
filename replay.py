@@ -40,10 +40,12 @@ def serve(app):
                 raise RuntimeError("Server did not exit")
 
 
-def ingest(client, n, quote):
+def ingest(client, n, quote, *, first_page=None):
     with pymupdf.open() as pdf:
         for page in range(1, n+2):
             content = quote if page == n+1 else "Example service handbook. Fictional data only."
+            if page == 1 and first_page is not None:
+                content = first_page
             pdf.new_page().insert_text((55, 90), content)
         data = pdf.tobytes()
     upload = client.post("/documents", files={"file": (f"receipt-v{n}.pdf", data, "application/pdf")})

@@ -17,7 +17,7 @@
 
 ⚠️ 复用是有代价的：这份代码和项目一共用同一个切分器和索引实现。
    如果哪天项目一改了 chunk_markdown 的返回结构，这里要跟着改。
-   所以下面把"我们依赖了什么"写死成三个函数，改动只会撞在这三个函数上。
+   所以下面把"我们依赖了什么"集中列出，便于核对切分、索引与指标校验的依赖。
 """
 from pathlib import Path
 import sys
@@ -29,13 +29,14 @@ CORE_DIR = Path(os.environ.get("AGENT_CORE") or Path(__file__).resolve().parent.
 if not CORE_DIR.is_dir():
     raise RuntimeError(
         f"找不到 llm-agent-lite：{CORE_DIR}\n"
-        "本项目复用它的 chunker / vector_store，请保持两个目录平级。"
+        "本项目复用它的 chunker / vector_store / grounded，请保持两个目录平级。"
     )
 
 if str(CORE_DIR) not in sys.path:
     sys.path.insert(0, str(CORE_DIR))
 
 from chunker import chunk_markdown          # noqa: E402  （必须在 sys.path 之后）
+from grounded import METRIC_TOPIC, MetricClaim  # noqa: E402
 from vector_store import VectorStore        # noqa: E402
 
 
@@ -50,4 +51,4 @@ def build_store(chunks):
     return store
 
 
-__all__ = ["chunk_markdown", "build_store", "VectorStore", "CORE_DIR"]
+__all__ = ["chunk_markdown", "build_store", "VectorStore", "CORE_DIR", "METRIC_TOPIC", "MetricClaim"]

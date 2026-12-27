@@ -248,6 +248,18 @@ class MetricIntegration(unittest.TestCase):
             b1 = publish("beta", 1, "210")
             self.assertEqual(docs.get(PATH, headers=keys["alpha", "viewer"]).status_code, 404)
             check(None, "evidence_unavailable")
+            # Attempt to replace a valid publication with a conflicting 3-page PDF.
+            docs.headers.update(keys["alpha", "publisher"])
+            try:
+                conflict = ingest(docs, 2, a1["quote"], first_page=a1["quote"].replace("125", "210"))
+            finally:
+                del docs.headers["Authorization"]
+            refused = docs.post(path, headers=keys["alpha", "publisher"],
+                                json=dict(conflict, expected_revision=1))
+            self.assertEqual(refused.status_code, 422)
+            self.assertEqual(refused.json()["detail"], "ambiguous_metric")
+            live = docs.get(path, headers=keys["alpha", "viewer"]).raise_for_status().json()
+            self.assertEqual((live["revision"], live["doc_id"]), (1, a1["doc_id"]))
             check("alpha", "metric_match", a1)
             check("alpha", "metric_missing", month="2026-12")
             check("alpha", "metric_missing", metric="requests", unit="count")

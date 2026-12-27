@@ -83,6 +83,28 @@ CREATE TABLE IF NOT EXISTS publications (
     PRIMARY KEY(topic, revision)
 );
 
+-- Only the latest successfully validated revision needs a check record.
+-- Changing ANY chunk can introduce a second occurrence on a different page.
+CREATE TABLE IF NOT EXISTS metric_checks (
+    topic TEXT PRIMARY KEY,
+    revision INTEGER NOT NULL,
+    doc_id TEXT NOT NULL,
+    FOREIGN KEY(topic, revision) REFERENCES publications(topic, revision)
+);
+CREATE INDEX IF NOT EXISTS idx_metric_doc ON metric_checks(doc_id);
+CREATE TRIGGER IF NOT EXISTS invalidate_metric_insert AFTER INSERT ON chunks
+BEGIN
+    DELETE FROM metric_checks WHERE doc_id = NEW.doc_id;
+END;
+CREATE TRIGGER IF NOT EXISTS invalidate_metric_delete AFTER DELETE ON chunks
+BEGIN
+    DELETE FROM metric_checks WHERE doc_id = OLD.doc_id;
+END;
+CREATE TRIGGER IF NOT EXISTS invalidate_metric_update AFTER UPDATE ON chunks
+BEGIN
+    DELETE FROM metric_checks WHERE doc_id IN (OLD.doc_id, NEW.doc_id);
+END;
+
 CREATE INDEX IF NOT EXISTS idx_jobs_stage ON jobs(stage, next_attempt_at);
 CREATE INDEX IF NOT EXISTS idx_chunks_doc ON chunks(doc_id);
 """

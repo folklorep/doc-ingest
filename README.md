@@ -1,5 +1,9 @@
 # 文档入库服务（doc-ingest）
 
+**[跨页指标冲突实验](EVIDENCE.md#跨页冲突与读取成本) · [SQLite 读取基准](metric_bench.py)**
+
+同一份报告的两页给出不同数值时，发布接口拒绝覆盖当前版本。读取时复用核验记录，任一文本块变化后自动失效。请使用包含 grounded.MetricClaim 的 [Agent 版本](https://github.com/folklorep/llm-agent-lite/tree/40dd65c3d3e1066967a9a3eba39066e384cb619d) 或兼容版本。
+
 **[同名手册的权限隔离实验](SPACES.md) · [网关](spaces.py) · [跨服务测试](test_spaces.py)**
 
 两个模拟部门同时发布同名流程，六个线程交错发出 24 次预览请求，逐条核对引文归属。测试覆盖越权读写、任务事件和单侧撤回。
